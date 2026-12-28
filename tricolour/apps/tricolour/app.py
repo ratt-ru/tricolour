@@ -32,6 +32,7 @@ from tricolour.dask_wrappers import polarised_intensity
 from tricolour.packing import (unique_baselines,
                                pack_data,
                                unpack_data)
+from tricolour.progress import ThrottledProgressBar
 from tricolour.util import (casa_style_int_list)
 from tricolour.window_statistics import (window_stats,
                                          combine_window_stats,
@@ -511,7 +512,8 @@ def _main(args):
             else:
                 # Non-interactive, emit a bar every 5 minutes so
                 # as not to spam the log
-                stack.enter_context(ProgressBar(minimum=1, dt=5*60))
+                stack.enter_context(ThrottledProgressBar(interval=5*60,
+                                                         minimum=1))
 
             _, original_stats, final_stats = dask.compute(write_computes,
                                                           original_stats,

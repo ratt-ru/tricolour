@@ -2,6 +2,11 @@
 History
 =======
 
+X.Y.Z (YYYY-MM-DD)
+------------------
+* Return as soon as flagging finishes in non-interactive runs, instead of
+  waiting up to 5 minutes for the progress bar (:issue:`110`)
+
 0.1.9 (2022-09-29)
 --------------------
 * Fix failing test case (need to switch to gdrive)
