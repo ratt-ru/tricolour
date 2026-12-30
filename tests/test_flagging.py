@@ -663,3 +663,20 @@ def test_frequency_axis_matches_per_row():
   for i in range(data.shape[0]):
     flagging._sum_threshold1d(data[i], flags[i], expected_flags[i], windows, 4.5, 1.3, chunks)
   np.testing.assert_array_equal(out_flags, expected_flags)
+
+
+def test_major_iterations_accumulate():
+  """Detections of an earlier major iteration are kept if a later one finds nothing new"""
+  rs = np.random.RandomState(seed=3)
+  vis = (1 + 0.3 * rs.standard_normal((1, 1, 32, 64))).astype(np.float32)
+  vis[0, 0, 10, 20] = 100
+  flags = np.zeros(vis.shape, np.bool_)
+  kw = dict(outlier_nsigma=10, freq_chunks=1, time_extend=1, freq_extend=1)
+
+  one = flagging.sum_threshold_flagger(vis, flags, num_major_iterations=1, **kw)
+  assert one[0, 0, 10, 20]
+  # precondition: the second iteration on its own does not find the spike again
+  assert not flagging.sum_threshold_flagger(vis, one, num_major_iterations=1, **kw).any()
+
+  two = flagging.sum_threshold_flagger(vis, flags, num_major_iterations=2, **kw)
+  np.testing.assert_array_equal(two, one)
