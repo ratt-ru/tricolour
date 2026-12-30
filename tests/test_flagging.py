@@ -663,3 +663,29 @@ def test_frequency_axis_matches_per_row():
   for i in range(data.shape[0]):
     flagging._sum_threshold1d(data[i], flags[i], expected_flags[i], windows, 4.5, 1.3, chunks)
   np.testing.assert_array_equal(out_flags, expected_flags)
+
+
+@pytest.mark.parametrize(
+  "uvrange, selected",
+  [
+    ("0~550", [True, False, False]),
+    ("0~778", [True, True, False]),
+    ("550~800m", [False, True, False]),
+    ("", [True, True, True]),
+  ],
+)
+def test_static_mask_uvrange(uvrange, selected):
+  """uvrange selects on the length of the baseline in metres"""
+  nbl, ncorr, ntime, nchan = 3, 2, 2, 4
+  # Baselines of 300, 700 and 900 m, each with a w component
+  uvw = np.array([[200.0, 200.0, 100.0], [600.0, 300.0, 200.0], [600.0, 600.0, 300.0]])
+  uvw = np.repeat(uvw[:, None, :], ntime, axis=1)
+  chan_freqs = np.linspace(1.0e9, 1.3e9, nchan)
+  chan_widths = np.full(nchan, 1.0e8)
+  flags = np.zeros((nbl, ncorr, ntime, nchan), np.bool_)
+
+  out = flagging.apply_static_mask(flags, uvw, [chan_freqs[1:2, None]], chan_freqs, chan_widths, uvrange=uvrange)
+
+  expected = np.zeros_like(flags)
+  expected[selected, :, :, 1] = True
+  np.testing.assert_array_equal(out, expected)
