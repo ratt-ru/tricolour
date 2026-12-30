@@ -1226,6 +1226,7 @@ def sum_threshold_flagger(
 
   out_flags = np.empty_like(flags)
   iter_flags = flags.copy()
+  accumulated_flags = np.zeros_like(flags)
   for i in range(num_major_iterations):
     _get_flags_impl(
       vis,
@@ -1247,8 +1248,11 @@ def sum_threshold_flagger(
       rho,
     )
     iter_flags = np.logical_or(iter_flags, out_flags)
+    # An iteration does not necessarily find the outliers of earlier ones again,
+    # because these are now in its input flags
+    np.logical_or(accumulated_flags, out_flags, out=accumulated_flags)
 
-  return out_flags.reshape(nbl, ncorr, ntime, nchan)
+  return accumulated_flags.reshape(nbl, ncorr, ntime, nchan)
 
 
 class SumThresholdFlagger(object):
